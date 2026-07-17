@@ -59,7 +59,7 @@ if __name__=="__main__":
 
   model = FoundationStereo(args)
 
-  ckpt = torch.load(ckpt_dir)
+  ckpt = torch.load(ckpt_dir,weights_only=False) 
   logging.info(f"ckpt global_step:{ckpt['global_step']}, epoch:{ckpt['epoch']}")
   model.load_state_dict(ckpt['model'])
 
@@ -123,12 +123,23 @@ if __name__=="__main__":
       o3d.io.write_point_cloud(f'{args.out_dir}/cloud_denoise.ply', inlier_cloud)
       pcd = inlier_cloud
 
-    logging.info("Visualizing point cloud. Press ESC to exit.")
-    vis = o3d.visualization.Visualizer()
-    vis.create_window()
-    vis.add_geometry(pcd)
-    vis.get_render_option().point_size = 1.0
-    vis.get_render_option().background_color = np.array([0.5, 0.5, 0.5])
-    vis.run()
-    vis.destroy_window()
+      if os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"):
+            logging.info("Visualizing point cloud. Press ESC to exit.")
+            vis = o3d.visualization.Visualizer()
+            window_created = vis.create_window()
+
+            if window_created:
+              vis.add_geometry(pcd)
+
+              render_option = vis.get_render_option()
+              if render_option is not None:
+                render_option.point_size = 1.0
+                render_option.background_color = np.array([0.5, 0.5, 0.5])
+
+                vis.run()
+                vis.destroy_window()
+            else:
+              logging.warning("Failed to create Open3D window; point cloud was saved without visualization.")
+      else:
+        logging.info("Headless environment detected; skipping point-cloud visualization.")
 
